@@ -1,0 +1,33 @@
+name: CI-CD
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.13"}
+      - run: python -m unittest -v
+  build-deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Construire l'image
+        run: docker build -t devops-demo:local .
+      - name: Créer un cluster Kubernetes temporaire
+        uses: helm/kind-action@v1
+        with: {cluster_name: demo}
+      - name: Déployer
+        run: |
+          kind load docker-image devops-demo:local --name demo
+          kubectl apply -f k8s/
+          kubectl rollout status deployment/devops-demo --timeout=120s
+      - name: Vérifier l'application
+        run: |
+          kubectl port-forward service/devops-demo 8080:80 &
+          sleep 3
+          curl --fail http://localhost:8080/health
