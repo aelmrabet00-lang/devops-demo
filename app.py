@@ -5,7 +5,7 @@ VERSION = os.getenv("APP_VERSION", "v2")
 
 def reponse(path):
     if path == "/health":
-        return 200, "OK"
+        return 200, "KO"
     if path == "/":
         return 200, f"Bonjour DevOps - version {VERSION}"
     return 404, "Introuvable"
